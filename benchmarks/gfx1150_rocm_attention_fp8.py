@@ -12,7 +12,8 @@ Examples (from the repo root, with a ROCm vLLM install):
 
     .venv/bin/python benchmarks/gfx1150_rocm_attention_fp8.py --dry-run
     .venv/bin/python benchmarks/gfx1150_rocm_attention_fp8.py --mode attn
-    .venv/bin/python benchmarks/gfx1150_rocm_attention_fp8.py --mode fp8 --install-configs
+    .venv/bin/python benchmarks/gfx1150_rocm_attention_fp8.py
+        --mode fp8 --install-configs
 """
 
 from __future__ import annotations
