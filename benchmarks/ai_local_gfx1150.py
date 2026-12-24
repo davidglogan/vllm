@@ -37,6 +37,9 @@ FP8_CONFIG_DIR = (
 # Decode / short prefill sizes that fit a 16 CU, 48 GB UMA part.
 ATTN_BATCH_SPECS = ("q512", "q2k", "8q1s1k", "16q1s2k")
 FP16_ATTN_BACKENDS = ("TRITON_ATTN", "ROCM_ATTN", "ROCM_RDNA_ATTN")
+# Ungated 7B-8B model so --mode attn works without a gated HF token
+# (benchmark.py otherwise defaults to gated meta-llama/Meta-Llama-3-8B).
+DEFAULT_FP16_MODEL = "Qwen/Qwen2.5-7B-Instruct"
 
 # TP=1 shapes used by 7B-8B class models that fit this APU. Not DeepSeek-V3.
 FP8_WEIGHT_SHAPES = (
@@ -76,7 +79,14 @@ def _require_rocm_gpu(allow_other_gpu: bool) -> str:
     return arch
 
 
-def _attn_commands(python: str, output_dir: Path) -> list[list[str]]:
+def _attn_commands(
+    python: str,
+    output_dir: Path,
+    fp16_model: str = DEFAULT_FP16_MODEL,
+    fp16_backends: tuple[str, ...] = FP16_ATTN_BACKENDS,
+    include_octave: bool = True,
+) -> list[list[str]]:
+    output_dir = output_dir.resolve()
     common = [
         python,
         str(ATTN_BENCH),
@@ -88,7 +98,7 @@ def _attn_commands(python: str, output_dir: Path) -> list[list[str]]:
         *common,
         str(output_dir / "attn_fp16.csv"),
         "--backends",
-        *FP16_ATTN_BACKENDS,
+        *fp16_backends,
         "--head-dim",
         "128",
         "--num-q-heads",
@@ -97,6 +107,8 @@ def _attn_commands(python: str, output_dir: Path) -> list[list[str]]:
         "8",
         "--kv-cache-dtype",
         "auto",
+        "--model",
+        fp16_model,
     ]
     octave = [
         *common,
@@ -114,13 +126,27 @@ def _attn_commands(python: str, output_dir: Path) -> list[list[str]]:
         "--model",
         "Qwen/Qwen3.8-27B",
     ]
-    return [fp16, octave]
+    return [fp16, octave] if include_octave else [fp16]
 
 
-def _run_attn(python: str, output_dir: Path, dry_run: bool) -> None:
+def _run_attn(
+    python: str,
+    output_dir: Path,
+    dry_run: bool,
+    fp16_model: str = DEFAULT_FP16_MODEL,
+    fp16_backends: tuple[str, ...] = FP16_ATTN_BACKENDS,
+    include_octave: bool = True,
+) -> None:
+    output_dir = output_dir.resolve()
     if not dry_run:
         output_dir.mkdir(parents=True, exist_ok=True)
-    for cmd in _attn_commands(python, output_dir):
+    for cmd in _attn_commands(
+        python,
+        output_dir,
+        fp16_model=fp16_model,
+        fp16_backends=fp16_backends,
+        include_octave=include_octave,
+    ):
         print(" ".join(cmd))
         if dry_run:
             continue
@@ -198,6 +224,22 @@ def main() -> None:
         help="Directory for attention CSVs and FP8 JSON.",
     )
     parser.add_argument(
+        "--model",
+        default=DEFAULT_FP16_MODEL,
+        help="Model config for the FP16 attention comparison (default: ungated Qwen2.5-7B-Instruct).",
+    )
+    parser.add_argument(
+        "--attn-backends",
+        nargs="+",
+        default=list(FP16_ATTN_BACKENDS),
+        help="FP16 attention backends to benchmark.",
+    )
+    parser.add_argument(
+        "--skip-octave",
+        action="store_true",
+        help="Skip the ROCM_OCTAVE attention run (useful when vllm._C is not built from source).",
+    )
+    parser.add_argument(
         "--shapes",
         nargs="+",
         help="Optional FP8 weight shapes as N,K (overrides the default list).",
@@ -226,10 +268,17 @@ def main() -> None:
         arch = _require_rocm_gpu(args.allow_other_gpu)
         print(f"Using GPU arch {arch}")
 
-    output_dir = args.output_dir
+    output_dir = args.output_dir.resolve()
     python = sys.executable
     if args.mode in ("attn", "all"):
-        _run_attn(python, output_dir, args.dry_run)
+        _run_attn(
+            python,
+            output_dir,
+            args.dry_run,
+            fp16_model=args.model,
+            fp16_backends=tuple(args.attn_backends),
+            include_octave=not args.skip_octave,
+        )
     if args.mode in ("fp8", "all"):
         _run_fp8(
             output_dir / "fp8_configs",
