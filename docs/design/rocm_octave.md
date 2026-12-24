@@ -232,9 +232,9 @@ On gfx1150 (Radeon 890M), compare `ROCM_ATTN`, `ROCM_RDNA_ATTN`, and
 `ROCM_OCTAVE`, and generate W8A8 block-FP8 configs on that GPU:
 
 ```bash
-.venv/bin/python benchmarks/ai_local_gfx1150.py --dry-run
-.venv/bin/python benchmarks/ai_local_gfx1150.py --mode attn
-.venv/bin/python benchmarks/ai_local_gfx1150.py --mode fp8 --install-configs
+.venv/bin/python benchmarks/gfx1150_rocm_attention_fp8.py --dry-run
+.venv/bin/python benchmarks/gfx1150_rocm_attention_fp8.py --mode attn
+.venv/bin/python benchmarks/gfx1150_rocm_attention_fp8.py --mode fp8 --install-configs
 ```
 
 The FP8 step writes `device_name=AMD_Radeon_890M` JSON from measurements on

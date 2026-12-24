@@ -10,9 +10,9 @@ sweep writes `device_name=AMD_Radeon_890M` files.
 
 Examples (from the repo root, with a ROCm vLLM install):
 
-    .venv/bin/python benchmarks/ai_local_gfx1150.py --dry-run
-    .venv/bin/python benchmarks/ai_local_gfx1150.py --mode attn
-    .venv/bin/python benchmarks/ai_local_gfx1150.py --mode fp8 --install-configs
+    .venv/bin/python benchmarks/gfx1150_rocm_attention_fp8.py --dry-run
+    .venv/bin/python benchmarks/gfx1150_rocm_attention_fp8.py --mode attn
+    .venv/bin/python benchmarks/gfx1150_rocm_attention_fp8.py --mode fp8 --install-configs
 """
 
 from __future__ import annotations
@@ -220,7 +220,7 @@ def main() -> None:
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=Path("gfx1150_ai_local_results"),
+        default=Path("gfx1150_rocm_results"),
         help="Directory for attention CSVs and FP8 JSON.",
     )
     parser.add_argument(
