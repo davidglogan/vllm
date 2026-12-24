@@ -226,7 +226,10 @@ def main() -> None:
     parser.add_argument(
         "--model",
         default=DEFAULT_FP16_MODEL,
-        help="Model config for the FP16 attention comparison (default: ungated Qwen2.5-7B-Instruct).",
+        help=(
+            "Model config for the FP16 attention comparison "
+            "(default: ungated Qwen2.5-7B-Instruct)."
+        ),
     )
     parser.add_argument(
         "--attn-backends",
@@ -237,7 +240,10 @@ def main() -> None:
     parser.add_argument(
         "--skip-octave",
         action="store_true",
-        help="Skip the ROCM_OCTAVE attention run (useful when vllm._C is not built from source).",
+        help=(
+            "Skip the ROCM_OCTAVE attention run "
+            "(useful when vllm._C is not built from source)."
+        ),
     )
     parser.add_argument(
         "--shapes",
